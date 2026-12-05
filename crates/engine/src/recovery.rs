@@ -679,6 +679,7 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
+        cleared = cleared || a.poll().iter().any(|o| matches!(o, Outcome::Cleared { .. }));
         assert!(cleared, "the autosave thread did not report Cleared within 30 s");
         assert!(!document_path(&dir, &id).exists());
         drop(a); // dropped without finish (a crash): the lock goes with the process
