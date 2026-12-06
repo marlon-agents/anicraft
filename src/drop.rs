@@ -437,12 +437,18 @@ pub fn open_from_system(app: &mut App, files: &[PathBuf]) {
 /// The middle of what the stage shows, in the edited space.
 fn view_centre(app: &App) -> (f32, f32) {
     let c = app.view_center_stage();
-    match app.s.edit_view().and_then(|v| v.at.inverse()) {
-        Some(inv) => {
+    match app.s.edit_view() {
+        Some(v) => {
+            // A singular transform (an axis scaled to zero) has no inverse: fall back to the
+            // upright mapping at the instance's origin rather than using stage coordinates.
+            let inv = v
+                .at
+                .inverse()
+                .unwrap_or_else(|| anicraft_engine::geom::Affine::translate(-v.at.m[4], -v.at.m[5]));
             let p = inv.apply(anicraft_engine::geom::Vec2::new(c.x, c.y));
             (p.x, p.y)
         }
-        _ => (c.x, c.y),
+        None => (c.x, c.y),
     }
 }
 

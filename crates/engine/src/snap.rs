@@ -233,7 +233,12 @@ pub(crate) fn resolve(s: &Session, p: Vec2, r: f32, objects: Option<&dyn ObjectT
     }
     let to = [x, y].into_iter().flatten().map(|(_, t)| t).min_by_key(|t| t.rank())?;
     let q = Vec2::new(x.map_or(sp.x, |v| v.0), y.map_or(sp.y, |v| v.0));
-    let back = at.inverse().map(|i| i.apply(q)).unwrap_or(q);
+    // A singular edit transform (an axis scaled to zero) has no inverse: fall back to the
+    // upright mapping at the instance's origin instead of returning stage coordinates.
+    let back = at
+        .inverse()
+        .map(|i| i.apply(q))
+        .unwrap_or_else(|| Affine::translate(-at.m[4], -at.m[5]).apply(q));
     back.is_finite().then_some((back, to))
 }
 
